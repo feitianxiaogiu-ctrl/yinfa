@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>候鸟旅居 · 小程序模拟器</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+body {
+  background: #1a1a2e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+  padding: 20px;
+}
+
+/* Phone shell */
+.phone {
+  width: 375px;
+  height: 780px;
+  background: #fff;
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.1);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Status bar */
+.status-bar {
+  height: 44px;
+  background: #f7f4f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1a1a1a;
+  flex-shrink: 0;
+}
+.status-icons { display:flex; gap:6px; align-items:center; font-size:11px; }
+
+/* Screen content area */
+.screen {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: #f7f4f0;
+}
+
+/* Pages */
+.page {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: none;
+  flex-direction: column;
+  background: #f7f4f0;
+  -webkit-overflow-scrolling: touch;
+}
+.page.active { display: flex; }
+.page::-webkit-scrollbar { display:none; }
+
+/* Bottom nav */
+.bottom-nav {
+  height: 60px;
+  background: #fff;
+  border-top: 1px solid #ede8e3;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  padding: 8px 0;
+  transition: all 0.2s;
+}
+.nav-icon { font-size: 20px; line-height: 1; }
+.nav-label { font-size: 10px; color: #aaa; font-weight: 500; }
+.nav-item.active .nav-label { color: #4a7c59; }
+.nav-item.active .nav-icon { transform: scale(1.1); }
+
+/* HOME PAGE */
+.home-header {
+  background: linear-gradient(160deg, #4a7c59, #2d5a3d);
+  padding: 20px 20px 30px;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.home-header::after {
+  content: '';
+  position: absolute;
+  bottom: -20px; right: -20px;
+  width: 120px; height: 120px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 50%;
+}
+.home-header::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: 40px;
+  width: 80px; height: 80px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 50%;
+}
+.home-greeting { font-size: 13px; opacity: 0.8; margin-bottom: 4px; }
+.home-name { font-size: 20px; font-weight: 600; margin-bottom: 16px; }
+.home-card {
+  background: rgba(255,255,255,0.15);
+  border-radius: 12px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(10px);
+}
+.home-card-label { font-size: 11px; opacity: 0.8; margin-bottom: 2px; }
+.home-card-value { font-size: 22px; font-weight: 600; }
+.home-card-sub { font-size: 11px; opacity: 0.7; }
+.home-card-type {
+  background: rgba(255,255,255,0.2);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11px;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Weather strip */
+.weather-strip {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.weather-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.weather-city { font-size: 11px; color: #888; margin-bottom: 4px; }
+.weather-icon { font-size: 22px; margin-bottom: 4px; }
+.weather-temp { font-size: 16px; font-weight: 600; color: #2d5a3d; }
+.weather-desc { font-size: 10px; color: #aaa; margin-top: 2px; }
+
+/* Section title */
+.section-title {
+  padding: 4px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.section-more { font-size: 12px; color: #4a7c59; font-weight: 400; }
+
+/* Activity cards */
+.activity-scroll {
+  padding: 0 16px 4px;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.activity-scroll::-webkit-scrollbar { display:none; }
+.activity-card {
+  min-width: 140px;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.activity-img {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+}
+.activity-info { padding: 8px 10px; }
+.activity-name { font-size: 12px; font-weight: 600; color: #1a1a1a; margin-bottom: 2px; }
+.activity-tag { font-size: 10px; color: #4a7c59; }
+
+/* Notice */
+.notice {
+  margin: 4px 16px 10px;
+  background: #fff8ed;
+  border-left: 3px solid #f0a500;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #7a5a00;
+  line-height: 1.5;
+}
+
+/* Quick actions */
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+.quick-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.quick-action-icon {
+  width: 46px; height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+.quick-action-label { font-size: 11px; color: #555; text-align: center; }
+
+/* BOOKING PAGE */
+.booking-header {
+  background: linear-gradient(160deg, #2c5f8a, #1a3a5c);
+  padding: 20px 20px 24px;
+  color: #fff;
+}
+.booking-title { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+.dest-toggle {
+  display: flex;
+  background: rgba(255,255,255,0.15);
+  border-radius: 10px;
+  padding: 3px;
+}
+.dest-btn {
+  flex: 1;
+  padding: 7px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  color: rgba(255,255,255,0.7);
+}
+.dest-btn.active {
+  background: #fff;
+  color: #1a3a5c;
+  font-weight: 600;
+}
+
+.booking-form { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.form-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+.form-field {
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.form-field-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.form-field-value { font-size: 14px; color: #1a1a1a; font-weight: 500; }
+.form-field-arrow { color: #ccc; font-size: 12px; }
+.date-row { display: flex; gap: 10px; }
+.date-row .form-field { flex: 1; }
+
+.pkg-select { padding: 0 16px; }
+.pkg-option {
+  background: #fff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  transition: all 0.2s;
+}
+.pkg-option.selected { border-color: #4a7c59; background: #f0f7f3; }
+.pkg-radio {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 2px solid #ddd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.pkg-option.selected .pkg-radio { border-color: #4a7c59; background: #4a7c59; }
+.pkg-radio::after {
+  content: '';
+  width: 6px; height: 6px;
+  background: #fff;
+  border-radius: 50%;
+  display: none;
+}
+.pkg-option.selected .pkg-radio::after { display: block; }
+.pkg-info { flex: 1; }
+.pkg-name-s { font-size: 13px; font-weight: 600; color: #1a1a1a; }
+.pkg-price-s { font-size: 12px; color: #4a7c59; margin-top: 1px; }
+.pkg-nights { font-size: 11px; color: #aaa; }
+
+.book-btn {
+  margin: 4px 16px 16px;
+  background: linear-gradient(135deg, #4a7c59, #2d5a3d);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(74,124,89,0.3);
+}
+
+/* POINTS PAGE */
+.points-header {
+  background: linear-gradient(160deg, #8b4513, #5c2d0a);
+  padding: 20px 20px 30px;
+  color: #fff;
+  text-align: center;
+}
+.points-balance-label { font-size: 13px; opacity: 0.8; margin-bottom: 6px; }
+.points-balance { font-size: 44px; font-weight: 300; letter-spacing: -1px; }
+.points-balance span { font-size: 18px; font-weight: 600; }
+.points-meta {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 14px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.points-meta-item { text-align: center; }
+.points-meta-val { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+
+.points-tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 1px solid #ede8e3;
+  padding: 0 16px;
+}
+.points-tab {
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #aaa;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.points-tab.active { color: #8b4513; border-color: #8b4513; }
+
+.points-list { padding: 12px 16px; }
+.points-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #ede8e3;
+  gap: 10px;
+}
+.points-item:last-child { border-bottom: none; }
+.points-item-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.points-item-info { flex: 1; }
+.points-item-name { font-size: 13px; font-weight: 500; color: #1a1a1a; }
+.points-item-date { font-size: 11px; color: #aaa; margin-top: 2px; }
+.points-item-val { font-size: 15px; font-weight: 600; }
+.points-item-val.plus { color: #4a7c59; }
+.points-item-val.minus { color: #e55; }
+
+.redeem-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.redeem-card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  cursor: pointer;
+}
+.redeem-img {
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+.redeem-info { padding: 8px 10px; }
+.redeem-name { font-size: 12px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+.redeem-pts { font-size: 12px; color: #8b4513; font-weight: 600; }
+
+/* PROFILE PAGE */
+.profile-header {
+  background: linear-gradient(160deg, #5a4a7c, #3a2d5c);
+  padding: 24px 20px 30px;
+  color: #fff;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.profile-avatar {
+  width: 60px; height: 60px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  flex-shrink: 0;
+}
+.profile-name { font-size: 18px; font-weight: 600; margin-bottom: 3px; }
+.profile-card-type {
+  display: inline-block;
+  background: rgba(255,255,255,0.2);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.profile-stats {
+  display: flex;
+  background: #fff;
+  border-radius: 12px;
+  margin: -15px 16px 0;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+.profile-stat {
+  flex: 1;
+  text-align: center;
+  padding: 14px 8px;
+  border-right: 1px solid #f0ece8;
+}
+.profile-stat:last-child { border-right: none; }
+.profile-stat-val { font-size: 18px; font-weight: 600; color: #1a1a1a; }
+.profile-stat-label { font-size: 10px; color: #aaa; margin-top: 2px; }
+
+.profile-section { padding: 16px 16px 0; }
+.profile-section-title {
+  font-size: 13px; color: #888; margin-bottom: 8px; font-weight: 500;
+}
+.profile-menu {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 13px 14px;
+  border-bottom: 1px solid #f5f2ef;
+  cursor: pointer;
+  gap: 10px;
+}
+.profile-menu-item:last-child { border-bottom: none; }
+.menu-icon { font-size: 18px; width: 24px; text-align: center; }
+.menu-text { flex: 1; font-size: 14px; color: #1a1a1a; }
+.menu-arrow { color: #ccc; font-size: 12px; }
+.menu-badge {
+  background: #e55;
+  color: #fff;
+  border-radius: 10px;
+  font-size: 10px;
+  padding: 1px 6px;
+  font-weight: 600;
+}
+
+/* Health card */
+.health-card {
+  margin: 12px 16px;
+  background: linear-gradient(135deg, #f0f7f3, #e0f0e7);
+  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid #c8e6d4;
+}
+.health-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2d5a3d;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.health-metrics {
+  display: flex;
+  gap: 8px;
+}
+.health-metric {
+  flex: 1;
+  background: #fff;
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+}
+.health-metric-val { font-size: 15px; font-weight: 600; color: #2d5a3d; }
+.health-metric-label { font-size: 10px; color: #888; margin-top: 2px; }
+
+/* Toast */
+.toast {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(0,0,0,0.75);
+  color: #fff;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Color helpers */
+.bg-green-light { background: #e8f5eb; }
+.bg-blue-light { background: #e8f0fb; }
+.bg-orange-light { background: #fff3e0; }
+.bg-purple-light { background: #f3eefb; }
+.bg-red-light { background: #fde8e8; }
+.bg-teal-light { background: #e0f5f5; }
+</style>
+</head>
+
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <span style="font-size:15px;font-weight:700;color:#4a7c59;">候鸟旅居</span>
+    <div class="status-icons">
+      <span>📶</span><span>🔋</span>
+    </div>
+  </div>
+
+  <div class="screen">
+    <div class="page active" id="page-home">
+      <div class="home-header">
+        <div class="home-greeting">早上好，张奶奶 👋</div>
+        <div class="home-name">双城悦享年卡会员</div>
+        <div class="home-card">
+          <div>
+            <div class="home-card-label">积分余额</div>
+            <div class="home-card-value">3,240 <span style="font-size:13px;font-weight:400;">分</span></div>
+            <div class="home-card-sub">剩余住宿 38 晚</div>
+          </div>
+          <div class="home-card-type">🌿 双城卡<br>有效至2027.5</div>
+        </div>
+      </div>
+
+      <div class="weather-strip">
+        <div class="weather-card">
+          <div class="weather-city">🌲 伊春（夏季）</div>
+          <div class="weather-icon">☀️</div>
+          <div class="weather-temp">22°C</div>
+          <div class="weather-desc">负氧离子 ↑ 极优</div>
+        </div>
+        <div class="weather-card">
+          <div class="weather-city">🌺 保亭（冬季）</div>
+          <div class="weather-icon">🌤️</div>
+          <div class="weather-temp">26°C</div>
+          <div class="weather-desc">温泉最佳时节</div>
+        </div>
+      </div>
+
+      <div class="section-title">快捷功能</div>
+      <div class="quick-actions">
+        <div class="quick-action" onclick="switchPage('booking');switchTab(1)">
+          <div class="quick-action-icon bg-blue-light">🏨</div>
+          <div class="quick-action-label">预订住宿</div>
+        </div>
+        <div class="quick-action" onclick="switchPage('points');switchTab(2)">
+          <div class="quick-action-icon bg-orange-light">⭐</div>
+          <div class="quick-action-label">积分兑换</div>
+        </div>
+        <div class="quick-action" onclick="showToast('健康档案功能开放中')">
+          <div class="quick-action-icon bg-green-light">🩺</div>
+          <div class="quick-action-label">健康档案</div>
+        </div>
+        <div class="quick-action" onclick="showToast('专属管家为您服务')">
+          <div class="quick-action-icon bg-purple-light">👨‍💼</div>
+          <div class="quick-action-label">专属管家</div>
+        </div>
+      </div>
+
+      <div class="notice">
+        📣 您有 <b>1,500积分</b> 将于30天后到期，点击兑换住宿或体验活动
+      </div>
+
+      <div class="section-title">近期活动 <span class="section-more">查看全部 ›</span></div>
+      <div class="activity-scroll">
+        <div class="activity-card" onclick="showToast('已加入：森林康养晨走')">
+          <div class="activity-img bg-green-light">🌲</div>
+          <div class="activity-info">
+            <div class="activity-name">森林康养晨走</div>
+            <div class="activity-tag">伊春 · +20积分</div>
+          </div>
+        </div>
+        <div class="activity-card" onclick="showToast('已加入：温泉养生套餐')">
+          <div class="activity-img bg-blue-light">♨️</div>
+          <div class="activity-info">
+            <div class="activity-name">温泉养生套餐</div>
+            <div class="activity-tag">保亭 · +20积分</div>
+          </div>
+        </div>
+        <div class="activity-card" onclick="showToast('已加入：黎族文化体验')">
+          <div class="activity-img bg-orange-light">🎨</div>
+          <div class="activity-info">
+            <div class="activity-name">黎族文化体验</div>
+            <div class="activity-tag">保亭 · +20积分</div>
+          </div>
+        </div>
+        <div class="activity-card" onclick="showToast('已加入：中草药识别课')">
+          <div class="activity-img bg-teal-light">🌿</div>
+          <div class="activity-info">
+            <div class="activity-name">中草药识别课</div>
+            <div class="activity-tag">伊春 · +20积分</div>
+          </div>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+
+    <div class="page" id="page-booking">
+      <div class="booking-header">
+        <div class="booking-title">预订旅居</div>
+        <div class="dest-toggle">
+          <div class="dest-btn active" id="dest-yc" onclick="selectDest('yc')">🌲 伊春（夏）</div>
+          <div class="dest-btn" id="dest-bt" onclick="selectDest('bt')">🌺 保亭（冬）</div>
+        </div>
+      </div>
+
+      <div class="booking-form">
+        <div>
+          <div class="form-label">入住日期</div>
+          <div class="date-row">
+            <div class="form-field" onclick="showToast('请选择入住日期')">
+              <div class="form-field-inner">
+                <div>
+                  <div style="font-size:10px;color:#aaa">入住</div>
+                  <div class="form-field-value" id="checkin-date">2025年8月10日</div>
+                </div>
+                <div class="form-field-arrow">›</div>
+              </div>
+            </div>
+            <div class="form-field" onclick="showToast('请选择退房日期')">
+              <div class="form-field-inner">
+                <div>
+                  <div style="font-size:10px;color:#aaa">退房</div>
+                  <div class="form-field-value" id="checkout-date">2025年8月17日</div>
+                </div>
+                <div class="form-field-arrow">›</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">房型</div>
+          <div class="form-field" onclick="showToast('请选择房型')">
+            <div class="form-field-inner">
+              <div class="form-field-value">标准康养大床房</div>
+              <div class="form-field-arrow">›</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="form-label">人数</div>
+          <div class="form-field" onclick="showToast('请选择人数')">
+            <div class="form-field-inner">
+              <div class="form-field-value">2人（含1位老人）</div>
+              <div class="form-field-arrow">›</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">选择套餐</div>
+      <div class="pkg-select">
+        <div class="pkg-option selected" onclick="selectPkg(this)">
+          <div class="pkg-radio"></div>
+          <div class="pkg-info">
+            <div class="pkg-name-s">悦享年卡套餐</div>
+            <div class="pkg-nights">含早餐 · 7晚</div>
+          </div>
+          <div class="pkg-price-s">会员免费</div>
+        </div>
+        <div class="pkg-option" onclick="selectPkg(this)">
+          <div class="pkg-radio"></div>
+          <div class="pkg-info">
+            <div class="pkg-name-s">森林康养体验包</div>
+            <div class="pkg-nights">含3次活动 · 7晚</div>
+          </div>
+          <div class="pkg-price-s">+¥380/人</div>
+        </div>
+        <div class="pkg-option" onclick="selectPkg(this)">
+          <div class="pkg-radio"></div>
+          <div class="pkg-info">
+            <div class="pkg-name-s">中医调理全包</div>
+            <div class="pkg-nights">含问诊+理疗 · 7晚</div>
+          </div>
+          <div class="pkg-price-s">+¥680/人</div>
+        </div>
+      </div>
+
+      <button class="book-btn" onclick="showToast('✅ 预订成功！管家将联系您确认')">确认预订</button>
+    </div>
+
+    <div class="page" id="page-points">
+      <div class="points-header">
+        <div class="points-balance-label">我的积分</div>
+        <div class="points-balance"><span>✦ </span>3,240</div>
+        <div class="points-meta">
+          <div class="points-meta-item">
+            <div class="points-meta-val">1,500</div>
+            <div>30天内到期</div>
+          </div>
+          <div class="points-meta-item">
+            <div class="points-meta-val">本月获取</div>
+            <div>+420 分</div>
+          </div>
+          <div class="points-meta-item">
+            <div class="points-meta-val">累计兑换</div>
+            <div>2,100 分</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="points-tabs">
+        <div class="points-tab active" onclick="switchPointsTab(0,this)">积分明细</div>
+        <div class="points-tab" onclick="switchPointsTab(1,this)">积分兑换</div>
+      </div>
+
+      <div id="points-detail">
+        <div class="points-list">
+          <div class="points-item">
+            <div class="points-item-icon bg-green-light">🏨</div>
+            <div class="points-item-info">
+              <div class="points-item-name">住宿消费积分</div>
+              <div class="points-item-date">2025-07-28 · 伊春康养房</div>
+            </div>
+            <div class="points-item-val plus">+380</div>
+          </div>
+          <div class="points-item">
+            <div class="points-item-icon bg-teal-light">🧘</div>
+            <div class="points-item-info">
+              <div class="points-item-name">健康课程签到</div>
+              <div class="points-item-date">2025-07-27 · 太极晨练</div>
+            </div>
+            <div class="points-item-val plus">+20</div>
+          </div>
+          <div class="points-item">
+            <div class="points-item-icon bg-orange-light">👟</div>
+            <div class="points-item-info">
+              <div class="points-item-name">每日步数打卡</div>
+              <div class="points-item-date">2025-07-27 · 8,200步</div>
+            </div>
+            <div class="points-item-val plus">+10</div>
+          </div>
+          <div class="points-item">
+            <div class="points-item-icon bg-purple-light">📝</div>
+            <div class="points-item-info">
+              <div class="points-item-name">旅居日记发布</div>
+              <div class="points-item-date">2025-07-25 · 图文3张</div>
+            </div>
+            <div class="points-item-val plus">+50</div>
+          </div>
+          <div class="points-item">
+            <div class="points-item-icon bg-red-light">🎁</div>
+            <div class="points-item-info">
+              <div class="points-item-name">兑换双人餐饮券</div>
+              <div class="points-item-date">2025-07-20 · 已使用</div>
+            </div>
+            <div class="points-item-val minus">-800</div>
+          </div>
+          <div class="points-item">
+            <div class="points-item-icon bg-blue-light">👥</div>
+            <div class="points-item-info">
+              <div class="points-item-name">推荐新会员奖励</div>
+              <div class="points-item-date">2025-07-15 · 李阿姨</div>
+            </div>
+            <div class="points-item-val plus">+300</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="points-redeem" style="display:none">
+        <div class="redeem-grid">
+          <div class="redeem-card" onclick="showToast('已兑换：标准康养房1晚')">
+            <div class="redeem-img bg-blue-light">🏨</div>
+            <div class="redeem-info">
+              <div class="redeem-name">标准房1晚</div>
+              <div class="redeem-pts">✦ 1,500分</div>
+            </div>
+          </div>
+          <div class="redeem-card" onclick="showToast('已兑换：双人餐饮券')">
+            <div class="redeem-img bg-orange-light">🍽️</div>
+            <div class="redeem-info">
+              <div class="redeem-name">双人餐饮券</div>
+              <div class="redeem-pts">✦ 800分</div>
+            </div>
+          </div>
+          <div class="redeem-card" onclick="showToast('已兑换：温泉养生套餐')">
+            <div class="redeem-img bg-teal-light">♨️</div>
+            <div class="redeem-info">
+              <div class="redeem-name">温泉养生体验</div>
+              <div class="redeem-pts">✦ 600分</div>
+            </div>
+          </div>
+          <div class="redeem-card" onclick="showToast('已兑换：中医问诊')">
+            <div class="redeem-img bg-green-light">🩺</div>
+            <div class="redeem-info">
+              <div class="redeem-name">中医一对一问诊</div>
+              <div class="redeem-pts">✦ 800分</div>
+            </div>
+          </div>
+          <div class="redeem-card" onclick="showToast('已兑换：黎族文化体验')">
+            <div class="redeem-img bg-purple-light">🎨</div>
+            <div class="redeem-info">
+              <div class="redeem-name">黎族文化工坊</div>
+              <div class="redeem-pts">✦ 500分</div>
+            </div>
+          </div>
+          <div class="redeem-card" onclick="showToast('已兑换：旅居纪念礼盒')">
+            <div class="redeem-img bg-red-light">🎁</div>
+            <div class="redeem-info">
+              <div class="redeem-name">双城纪念礼盒</div>
+              <div class="redeem-pts">✦ 1,200分</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="page-profile">
+      <div class="profile-header">
+        <div class="profile-avatar">👵</div>
+        <div>
+          <div class="profile-name">张秀英</div>
+          <div style="font-size:13px;opacity:0.8;margin-bottom:6px">18800001234</div>
+          <div class="profile-card-type">🌿 双城悦享年卡会员</div>
+        </div>
+      </div>
+
+      <div class="profile-stats">
+        <div class="profile-stat">
+          <div class="profile-stat-val">38</div>
+          <div class="profile-stat-label">剩余住宿(晚)</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">3,240</div>
+          <div class="profile-stat-label">积分余额</div>
+        </div>
+        <div class="profile-stat">
+          <div class="profile-stat-val">156天</div>
+          <div class="profile-stat-label">累计旅居</div>
+        </div>
+      </div>
+
+      <div class="health-card">
+        <div class="health-card-title">💚 今日健康数据</div>
+        <div class="health-metrics">
+          <div class="health-metric">
+            <div class="health-metric-val">8,200</div>
+            <div class="health-metric-label">步数</div>
+          </div>
+          <div class="health-metric">
+            <div class="health-metric-val">正常</div>
+            <div class="health-metric-label">血压</div>
+          </div>
+          <div class="health-metric">
+            <div class="health-metric-val">7.5h</div>
+            <div class="health-metric-label">睡眠</div>
+          </div>
+          <div class="health-metric">
+            <div class="health-metric-val">良好</div>
+            <div class="health-metric-label">状态</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <div class="profile-section-title">会员服务</div>
+        <div class="profile-menu">
+          <div class="profile-menu-item" onclick="showToast('我的行程记录')">
+            <div class="menu-icon">🗺️</div>
+            <div class="menu-text">我的行程记录</div>
+            <div class="menu-arrow">›</div>
+          </div>
+          <div class="profile-menu-item" onclick="showToast('健康档案管理')">
+            <div class="menu-icon">📋</div>
+            <div class="menu-text">健康档案</div>
+            <div class="menu-arrow">›</div>
+          </div>
+          <div class="profile-menu-item" onclick="showToast('专属管家：王经理 13900001234')">
+            <div class="menu-icon">👨‍💼</div>
+            <div class="menu-text">联系专属管家</div>
+            <div class="menu-arrow">›</div>
+          </div>
+          <div class="profile-menu-item" onclick="showToast('旅居日记功能')">
+            <div class="menu-icon">📷</div>
+            <div class="menu-text">我的旅居日记</div>
+            <span class="menu-badge">+50分</span>
+            <div class="menu-arrow">›</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-section" style="margin-top:12px">
+        <div class="profile-section-title">其他</div>
+        <div class="profile-menu">
+          <div class="profile-menu-item" onclick="showToast('已推荐 2 位好友，获得 600 积分')">
+            <div class="menu-icon">👥</div>
+            <div class="menu-text">推荐好友得积分</div>
+            <span class="menu-badge">+300分/人</span>
+            <div class="menu-arrow">›</div>
+          </div>
+          <div class="profile-menu-item" onclick="showToast('客服热线：400-888-0001')">
+            <div class="menu-icon">📞</div>
+            <div class="menu-text">联系客服</div>
+            <div class="menu-arrow">›</div>
+          </div>
+          <div class="profile-menu-item" onclick="showToast('会员协议与隐私政策')">
+            <div class="menu-icon">📄</div>
+            <div class="menu-text">会员协议</div>
+            <div class="menu-arrow">›</div>
+          </div>
+        </div>
+      </div>
+      <div style="height:16px"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <div class="bottom-nav">
+    <div class="nav-item active" id="tab-0" onclick="switchPage('home');switchTab(0)">
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">首页</div>
+    </div>
+    <div class="nav-item" id="tab-1" onclick="switchPage('booking');switchTab(1)">
+      <div class="nav-icon">🏨</div>
+      <div class="nav-label">预订</div>
+    </div>
+    <div class="nav-item" id="tab-2" onclick="switchPage('points');switchTab(2)">
+      <div class="nav-icon">⭐</div>
+      <div class="nav-label">积分</div>
+    </div>
+    <div class="nav-item" id="tab-3" onclick="switchPage('profile');switchTab(3)">
+      <div class="nav-icon">👤</div>
+      <div class="nav-label">我的</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const pages = ['home','booking','points','profile'];
+
+function switchPage(name) {
+  pages.forEach(p => {
+    document.getElementById('page-' + p).classList.remove('active');
+  });
+  document.getElementById('page-' + name).classList.add('active');
+}
+
+function switchTab(idx) {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('tab-' + i).classList.remove('active');
+  }
+  document.getElementById('tab-' + idx).classList.add('active');
+}
+
+function selectDest(dest) {
+  document.getElementById('dest-yc').classList.toggle('active', dest === 'yc');
+  document.getElementById('dest-bt').classList.toggle('active', dest === 'bt');
+  if (dest === 'bt') {
+    document.getElementById('checkin-date').textContent = '2025年12月1日';
+    document.getElementById('checkout-date').textContent = '2025年12月8日';
+    showToast('已切换至保亭·冬季旅居');
+  } else {
+    document.getElementById('checkin-date').textContent = '2025年8月10日';
+    document.getElementById('checkout-date').textContent = '2025年8月17日';
+    showToast('已切换至伊春·夏季旅居');
+  }
+}
+
+function selectPkg(el) {
+  document.querySelectorAll('.pkg-option').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function switchPointsTab(idx, el) {
+  document.querySelectorAll('.points-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('points-detail').style.display = idx === 0 ? 'block' : 'none';
+  document.getElementById('points-redeem').style.display = idx === 1 ? 'block' : 'none';
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+</script>
+</body>
+</html>
